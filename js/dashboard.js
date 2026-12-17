@@ -1,122 +1,87 @@
+// ==========================================
+// EVCheck - Dashboard
+// Live Render Backend + SQLite Integration
+// ==========================================
 
-const API_BASE =
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1"
-        ? "http://localhost:5000"
-        : "";
+const API_BASE = "https://evcheck-project-2026.onrender.com";
 
 document.addEventListener("DOMContentLoaded", loadDashboard);
 
 async function loadDashboard() {
-    const recentContainer =
-        document.getElementById("recentAssessments");
+    const total = document.getElementById("totalAssessments");
+    const average = document.getElementById("averageHealth");
+    const critical = document.getElementById("criticalBatteries");
+    const latest = document.getElementById("latestAssessment");
+    const recent = document.getElementById("recentAssessments");
+
+    if (!total || !average || !critical || !latest || !recent) return;
 
     try {
-        const response = await fetch(
-            `${API_BASE}/api/assessments`
-        );
+        const response = await fetch(`${API_BASE}/api/assessments`);
 
         if (!response.ok) {
-            throw new Error("Could not load assessments");
+            throw new Error("Could not connect to EVCheck backend.");
         }
 
         const result = await response.json();
-
         const assessments = Array.isArray(result)
             ? result
-            : result.assessments || result.data || [];
+            : result.assessments || [];
 
-        updateDashboard(assessments);
+        total.textContent = assessments.length;
+
+        if (!assessments.length) {
+            average.textContent = "--%";
+            critical.textContent = "0";
+            latest.textContent = "--";
+            recent.textContent = "No assessments available yet.";
+            return;
+        }
+
+        const healthValues = assessments
+            .map(item => Number(item.health))
+            .filter(value => Number.isFinite(value));
+
+        const avg = healthValues.length
+            ? healthValues.reduce((sum, value) => sum + value, 0) / healthValues.length
+            : null;
+
+        average.textContent = avg === null ? "--%" : avg.toFixed(1) + "%";
+
+        critical.textContent = healthValues.filter(value => value < 70).length;
+
+        latest.textContent = assessments[0].vehicle || "Unknown Vehicle";
+
+        recent.replaceChildren();
+
+        assessments.slice(0, 5).forEach(item => {
+            const row = document.createElement("div");
+            row.className = "recent-item";
+
+            const name = document.createElement("strong");
+            name.textContent = item.vehicle || "Unknown Vehicle";
+
+            const health = document.createElement("span");
+            health.textContent = Number.isFinite(Number(item.health))
+                ? Number(item.health).toFixed(1) + "% Health"
+                : "Health unavailable";
+
+            const range = document.createElement("span");
+            range.textContent = Number.isFinite(Number(item.estimatedRange))
+                ? Number(item.estimatedRange).toFixed(1) + " km range"
+                : "Range unavailable";
+
+            row.append(name, health, range);
+            recent.appendChild(row);
+        });
 
     } catch (error) {
-        console.error("Dashboard Error:", error);
+        console.error("Dashboard error:", error);
 
-        document.getElementById("totalAssessments").textContent = "0";
-        document.getElementById("averageHealth").textContent = "--%";
-        document.getElementById("criticalBatteries").textContent = "0";
-        document.getElementById("latestAssessment").textContent = "--";
-
-        recentContainer.innerHTML =
-            "<p>Unable to load assessment history. Please check the backend.</p>";
+        total.textContent = "--";
+        average.textContent = "--%";
+        critical.textContent = "--";
+        latest.textContent = "--";
+        recent.textContent = "Backend unavailable. Please refresh later.";
     }
-}
-
-function updateDashboard(assessments) {
-    const total = assessments.length;
-
-    const getHealth = item => Number(
-        item.health ??
-        item.batteryHealth ??
-        item.battery_health ??
-        item.health_percentage
-    );
-
-    const validAssessments = assessments.filter(item =>
-        Number.isFinite(getHealth(item))
-    );
-
-    const average = validAssessments.length
-        ? validAssessments.reduce(
-            (sum, item) => sum + getHealth(item), 0
-        ) / validAssessments.length
-        : null;
-
-    const critical = validAssessments.filter(
-        item => getHealth(item) < 70
-    ).length;
-
-    const latest = assessments[0];
-
-    document.getElementById("totalAssessments").textContent = total;
-
-    document.getElementById("averageHealth").textContent =
-        average === null ? "--%" : average.toFixed(1) + "%";
-
-    document.getElementById("criticalBatteries").textContent = critical;
-
-    document.getElementById("latestAssessment").textContent =
-        latest
-            ? latest.vehicle || latest.vehicleModel || latest.vehicle_model || "Available"
-            : "--";
-
-    renderRecentAssessments(assessments);
-}
-
-function renderRecentAssessments(assessments) {
-    const container = document.getElementById("recentAssessments");
-
-    container.replaceChildren();
-
-    if (!assessments.length) {
-        container.textContent = "No assessments available yet.";
-        return;
-    }
-
-    assessments.slice(0, 5).forEach(item => {
-        const card = document.createElement("div");
-        card.className = "recent-item";
-
-        const vehicle = document.createElement("strong");
-        vehicle.textContent =
-            item.vehicle ||
-            item.vehicleModel ||
-            item.vehicle_model ||
-            "Unknown Vehicle";
-
-        const health = document.createElement("span");
-
-        const value = Number(
-            item.health ??
-            item.batteryHealth ??
-            item.battery_health ??
-            item.health_percentage
-        );
-
-        health.textContent = Number.isFinite(value)
-            ? value.toFixed(1) + "% Health"
-            : "Health unavailable";
-
-        card.append(vehicle, health);
-        container.appendChild(card);
-    });
 }

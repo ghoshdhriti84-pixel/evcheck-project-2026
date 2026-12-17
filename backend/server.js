@@ -1,6 +1,7 @@
 // ==========================================
-// EVCheck - Backend with Complete Vehicle History
+// EVCheck - Backend Server
 // Node.js + Express + SQLite
+// Render Deployment Ready
 // ==========================================
 
 const express = require("express");
@@ -9,11 +10,37 @@ const Database = require("better-sqlite3");
 const path = require("path");
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
 
 // ==========================================
-// DATABASE CONNECTION
+// SERVER CONFIGURATION
+// ==========================================
+
+const PORT = process.env.PORT || 5000;
+
+const FRONTEND_URL =
+    "https://evcheck-project-2026.vercel.app";
+
+
+// ==========================================
+// MIDDLEWARE
+// ==========================================
+
+app.use(cors({
+    origin: [
+        FRONTEND_URL,
+        "https://evcheck-project-2026-kqd6okdwp-dhritighosh25-1942.vercel.app",
+        "https://evcheck-project.vercel.app",
+        "http://localhost:5500",
+        "http://127.0.0.1:5500"
+    ]
+}));
+
+app.use(express.json({ limit: "1mb" }));
+
+
+// ==========================================
+// SQLITE DATABASE
 // ==========================================
 
 const db = new Database(
@@ -21,6 +48,8 @@ const db = new Database(
 );
 
 db.pragma("journal_mode = WAL");
+
+db.pragma("foreign_keys = ON");
 
 
 // ==========================================
@@ -44,6 +73,14 @@ db.exec(`
 
         claimedRange REAL NOT NULL,
 
+        driving TEXT,
+
+        climate TEXT,
+
+        charging TEXT,
+
+        consumption REAL,
+
         health REAL NOT NULL,
 
         degradation REAL NOT NULL,
@@ -58,37 +95,33 @@ db.exec(`
 
 // ==========================================
 // DATABASE MIGRATION
-// Add missing vehicle details columns
-// without deleting existing records
 // ==========================================
 
 const existingColumns = db.prepare(
     "PRAGMA table_info(assessments)"
 ).all();
 
-const existingColumnNames = existingColumns.map(
-    column => column.name
-);
+const columnNames = existingColumns.map(column => column.name);
 
-const newColumns = {
+const requiredColumns = {
 
-    driving: "TEXT DEFAULT 'mixed'",
+    driving: "TEXT",
 
-    climate: "TEXT DEFAULT 'moderate'",
+    climate: "TEXT",
 
-    charging: "TEXT DEFAULT 'mixed'",
+    charging: "TEXT",
 
-    consumption: "REAL DEFAULT 15"
+    consumption: "REAL"
 
 };
 
-for (const [columnName, columnType] of Object.entries(newColumns)) {
+for (const [column, type] of Object.entries(requiredColumns)) {
 
-    if (!existingColumnNames.includes(columnName)) {
+    if (!columnNames.includes(column)) {
 
         db.exec(`
             ALTER TABLE assessments
-            ADD COLUMN ${columnName} ${columnType}
+            ADD COLUMN ${column} ${type}
         `);
 
     }
@@ -97,27 +130,83 @@ for (const [columnName, columnType] of Object.entries(newColumns)) {
 
 
 // ==========================================
-// MIDDLEWARE
+// PREPARED DATABASE QUERIES
 // ==========================================
 
-app.use(cors());
+const insertAssessment = db.prepare(`
 
-app.use(express.json());
+    INSERT INTO assessments (
+
+        vehicle,
+        age,
+        mileage,
+
+        batteryCapacity,
+        currentCapacity,
+        claimedRange,
+
+        driving,
+        climate,
+        charging,
+        consumption,
+
+        health,
+        degradation,
+        estimatedRange
+
+    )
+
+    VALUES (
+
+        @vehicle,
+        @age,
+        @mileage,
+
+        @batteryCapacity,
+        @currentCapacity,
+        @claimedRange,
+
+        @driving,
+        @climate,
+        @charging,
+        @consumption,
+
+        @health,
+        @degradation,
+        @estimatedRange
+
+    )
+
+`);
+
+
+const getAllAssessments = db.prepare(`
+    SELECT *
+    FROM assessments
+    ORDER BY id DESC
+`);
+
+
+const getAssessmentById = db.prepare(`
+    SELECT *
+    FROM assessments
+    WHERE id = ?
+`);
 
 
 // ==========================================
-// HOME ROUTE
+// ROOT ROUTE
 // ==========================================
 
 app.get("/", (req, res) => {
 
     res.json({
 
-        application: "EVCheck",
+        success: true,
 
-        message: "Welcome to EVCheck Backend API",
+        message: "EVCheck Backend is running successfully.",
 
-        status: "Running",
+        status: "Online",
 
         database: "Connected"
 
@@ -132,21 +221,38 @@ app.get("/", (req, res) => {
 
 app.get("/api/health", (req, res) => {
 
-    res.json({
+    try {
 
-        success: true,
+        db.prepare("SELECT 1").get();
 
-        message: "EVCheck backend is running successfully.",
+        res.json({
 
-        database: "Connected"
+            success: true,
 
-    });
+            message: "EVCheck backend is running successfully.",
+
+            database: "Connected"
+
+        });
+
+    } catch (error) {
+
+        res.status(500).json({
+
+            success: false,
+
+            message: "Database connection failed."
+
+        });
+
+    }
 
 });
 
 
 // ==========================================
-// SAVE COMPLETE VEHICLE ASSESSMENT
+// SAVE NEW ASSESSMENT
+// POST /api/assessments
 // ==========================================
 
 app.post("/api/assessments", (req, res) => {
@@ -158,6 +264,7 @@ app.post("/api/assessments", (req, res) => {
             vehicle,
             age,
             mileage,
+
             batteryCapacity,
             currentCapacity,
             claimedRange,
@@ -174,12 +281,9 @@ app.post("/api/assessments", (req, res) => {
         } = req.body;
 
 
-        // Validate vehicle name
+        // VALIDATION
 
-        if (
-            typeof vehicle !== "string" ||
-            !vehicle.trim()
-        ) {
+        if (!vehicle || typeof vehicle !== "string") {
 
             return res.status(400).json({
 
@@ -191,8 +295,6 @@ app.post("/api/assessments", (req, res) => {
 
         }
 
-
-        // Validate numeric values
 
         const numericFields = {
 
@@ -222,7 +324,7 @@ app.post("/api/assessments", (req, res) => {
 
                     success: false,
 
-                    message: `Valid ${field} is required.`
+                    message: `Invalid ${field} value.`
 
                 });
 
@@ -231,30 +333,17 @@ app.post("/api/assessments", (req, res) => {
         }
 
 
-        // Validate numeric limits
-
         if (
 
             Number(age) < 0 ||
-
             Number(mileage) < 0 ||
-
             Number(batteryCapacity) <= 0 ||
-
             Number(currentCapacity) <= 0 ||
-
-            Number(currentCapacity) > Number(batteryCapacity) ||
-
             Number(claimedRange) <= 0 ||
-
             Number(consumption) <= 0 ||
-
             Number(health) < 0 ||
-
             Number(health) > 100 ||
-
             Number(degradation) < 0 ||
-
             Number(estimatedRange) < 0
 
         ) {
@@ -263,152 +352,83 @@ app.post("/api/assessments", (req, res) => {
 
                 success: false,
 
-                message: "One or more values are outside valid limits."
+                message: "One or more assessment values are outside the allowed range."
 
             });
 
         }
 
 
-        // Validate driving conditions
-
-        const validDriving = [
-            "mixed",
-            "city",
-            "highway"
-        ];
-
-        const validClimate = [
-            "moderate",
-            "hot",
-            "cold"
-        ];
-
-        const validCharging = [
-            "mixed",
-            "regular",
-            "frequent"
-        ];
-
-
-        const selectedDriving = driving || "mixed";
-
-        const selectedClimate = climate || "moderate";
-
-        const selectedCharging = charging || "mixed";
-
-
-        if (
-
-            !validDriving.includes(selectedDriving) ||
-
-            !validClimate.includes(selectedClimate) ||
-
-            !validCharging.includes(selectedCharging)
-
-        ) {
+        if (Number(currentCapacity) > Number(batteryCapacity)) {
 
             return res.status(400).json({
 
                 success: false,
 
-                message: "Invalid driving, climate or charging selection."
+                message: "Current capacity cannot exceed original battery capacity."
 
             });
 
         }
 
 
-        // Save complete assessment
+        // SAVE DATABASE RECORD
 
-        const insertAssessment = db.prepare(`
+        const result = insertAssessment.run({
 
-            INSERT INTO assessments (
+            vehicle: vehicle.trim(),
 
-                vehicle,
-                age,
-                mileage,
-                batteryCapacity,
-                currentCapacity,
-                claimedRange,
+            age: Number(age),
 
-                driving,
-                climate,
-                charging,
-                consumption,
+            mileage: Number(mileage),
 
-                health,
-                degradation,
-                estimatedRange
+            batteryCapacity: Number(batteryCapacity),
 
-            )
+            currentCapacity: Number(currentCapacity),
 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            claimedRange: Number(claimedRange),
 
-        `);
+            driving: driving || "mixed",
+
+            climate: climate || "moderate",
+
+            charging: charging || "mixed",
+
+            consumption: Number(consumption),
+
+            health: Number(health),
+
+            degradation: Number(degradation),
+
+            estimatedRange: Number(estimatedRange)
+
+        });
 
 
-        const result = insertAssessment.run(
-
-            vehicle.trim(),
-
-            Number(age),
-
-            Number(mileage),
-
-            Number(batteryCapacity),
-
-            Number(currentCapacity),
-
-            Number(claimedRange),
-
-            selectedDriving,
-
-            selectedClimate,
-
-            selectedCharging,
-
-            Number(consumption),
-
-            Number(health),
-
-            Number(degradation),
-
-            Number(estimatedRange)
-
+        const savedAssessment = getAssessmentById.get(
+            result.lastInsertRowid
         );
-
-
-        // Retrieve saved assessment
-
-        const assessment = db.prepare(`
-
-            SELECT * FROM assessments
-            WHERE id = ?
-
-        `).get(result.lastInsertRowid);
 
 
         res.status(201).json({
 
             success: true,
 
-            message: "Complete vehicle assessment saved successfully.",
+            message: "Vehicle assessment saved successfully.",
 
-            assessment: assessment
+            assessment: savedAssessment
 
         });
 
-
     } catch (error) {
 
-        console.error("Assessment error:", error);
+        console.error("Save assessment error:", error);
 
         res.status(500).json({
 
             success: false,
 
-            message: "Could not save vehicle assessment."
+            message: "Failed to save vehicle assessment."
 
         });
 
@@ -418,21 +438,15 @@ app.post("/api/assessments", (req, res) => {
 
 
 // ==========================================
-// GET ALL VEHICLE HISTORY
+// GET ALL ASSESSMENTS
+// GET /api/assessments
 // ==========================================
 
 app.get("/api/assessments", (req, res) => {
 
     try {
 
-        const assessments = db.prepare(`
-
-            SELECT *
-            FROM assessments
-            ORDER BY id DESC
-
-        `).all();
-
+        const assessments = getAllAssessments.all();
 
         res.json({
 
@@ -446,13 +460,13 @@ app.get("/api/assessments", (req, res) => {
 
     } catch (error) {
 
-        console.error("History error:", error);
+        console.error("Fetch assessments error:", error);
 
         res.status(500).json({
 
             success: false,
 
-            message: "Could not retrieve vehicle history."
+            message: "Could not retrieve assessments."
 
         });
 
@@ -462,7 +476,8 @@ app.get("/api/assessments", (req, res) => {
 
 
 // ==========================================
-// GET ONE VEHICLE'S COMPLETE DETAILS
+// GET SINGLE ASSESSMENT
+// GET /api/assessments/:id
 // ==========================================
 
 app.get("/api/assessments/:id", (req, res) => {
@@ -470,7 +485,6 @@ app.get("/api/assessments/:id", (req, res) => {
     try {
 
         const id = Number(req.params.id);
-
 
         if (!Number.isInteger(id) || id <= 0) {
 
@@ -485,13 +499,7 @@ app.get("/api/assessments/:id", (req, res) => {
         }
 
 
-        const assessment = db.prepare(`
-
-            SELECT *
-            FROM assessments
-            WHERE id = ?
-
-        `).get(id);
+        const assessment = getAssessmentById.get(id);
 
 
         if (!assessment) {
@@ -500,7 +508,7 @@ app.get("/api/assessments/:id", (req, res) => {
 
                 success: false,
 
-                message: "Vehicle assessment not found."
+                message: "Assessment not found."
 
             });
 
@@ -515,10 +523,9 @@ app.get("/api/assessments/:id", (req, res) => {
 
         });
 
-
     } catch (error) {
 
-        console.error("Vehicle details error:", error);
+        console.error("Fetch vehicle details error:", error);
 
         res.status(500).json({
 
@@ -534,22 +541,58 @@ app.get("/api/assessments/:id", (req, res) => {
 
 
 // ==========================================
+// 404 HANDLER
+// ==========================================
+
+app.use((req, res) => {
+
+    res.status(404).json({
+
+        success: false,
+
+        message: "API route not found."
+
+    });
+
+});
+
+
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
+app.use((error, req, res, next) => {
+
+    console.error("Server error:", error);
+
+    res.status(500).json({
+
+        success: false,
+
+        message: "Internal server error."
+
+    });
+
+});
+
+
+// ==========================================
 // START SERVER
 // ==========================================
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
 
     console.log("-----------------------------------");
 
     console.log("EVCheck Backend Started");
 
-    console.log(`Server: http://localhost:${PORT}`);
+    console.log(`Port: ${PORT}`);
 
-    console.log(`Health: http://localhost:${PORT}/api/health`);
+    console.log(`Health: /api/health`);
 
-    console.log(`History: http://localhost:${PORT}/api/assessments`);
+    console.log(`Assessments: /api/assessments`);
 
-    console.log(`Database: ${path.join(__dirname, "evcheck.db")}`);
+    console.log("Database: SQLite Connected");
 
     console.log("-----------------------------------");
 

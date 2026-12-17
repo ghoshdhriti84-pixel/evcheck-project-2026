@@ -1,7 +1,6 @@
 // ==========================================
 // EVCheck - Main Application
-// Frontend + ML Model + Backend Integration
-// Dashboard + SQLite Database
+// ML Model + Backend Integration
 // ==========================================
 
 const BACKEND_URL = "https://evcheck-project-2026.onrender.com";
@@ -20,10 +19,15 @@ let modelReady = false;
 
 async function initializeApp() {
 
-    formMessage.textContent =
-        "Loading AI battery prediction model...";
+    if (!batteryForm || !formMessage) return;
+
+    formMessage.textContent = "Loading AI battery prediction model...";
 
     try {
+
+        if (typeof loadBatteryModel !== "function") {
+            throw new Error("ML model loader not found.");
+        }
 
         await loadBatteryModel();
 
@@ -43,209 +47,13 @@ async function initializeApp() {
         console.error("Initialization error:", error);
 
     }
-
 }
 
 initializeApp();
 
 
 // ==========================================
-// DASHBOARD ELEMENTS
-// ==========================================
-
-const totalElement =
-    document.getElementById("totalAssessments");
-
-const averageElement =
-    document.getElementById("averageHealth");
-
-const criticalElement =
-    document.getElementById("criticalBatteries");
-
-const latestElement =
-    document.getElementById("latestAssessment");
-
-const recentElement =
-    document.getElementById("recentAssessments");
-
-
-// ==========================================
-// LOAD DASHBOARD STATISTICS
-// ==========================================
-
-async function loadDashboard() {
-
-    if (
-        !totalElement ||
-        !averageElement ||
-        !criticalElement ||
-        !latestElement ||
-        !recentElement
-    ) {
-        return;
-    }
-
-    try {
-
-        const response = await fetch(
-            `${BACKEND_URL}/api/assessments`
-        );
-
-        if (!response.ok) {
-            throw new Error(
-                "Could not load dashboard information."
-            );
-        }
-
-        const data = await response.json();
-
-        const assessments = data.assessments || [];
-
-
-        // TOTAL ASSESSMENTS
-
-        totalElement.textContent =
-            assessments.length;
-
-
-        // EMPTY DATABASE
-
-        if (assessments.length === 0) {
-
-            averageElement.textContent = "--%";
-
-            criticalElement.textContent = "0";
-
-            latestElement.textContent = "--";
-
-            recentElement.replaceChildren();
-
-            const emptyMessage = document.createElement("p");
-
-            emptyMessage.className = "dashboard-empty";
-
-            emptyMessage.textContent =
-                "No assessments available yet. Analyse your first vehicle!";
-
-            recentElement.appendChild(emptyMessage);
-
-            return;
-
-        }
-
-
-        // AVERAGE BATTERY HEALTH
-
-        const totalHealth = assessments.reduce(
-            (sum, item) => {
-                return sum + Number(item.health || 0);
-            },
-            0
-        );
-
-        const averageHealth =
-            totalHealth / assessments.length;
-
-        averageElement.textContent =
-            averageHealth.toFixed(1) + "%";
-
-
-        // CRITICAL BATTERIES
-
-        const criticalCount = assessments.filter(
-            item => Number(item.health) < 70
-        ).length;
-
-        criticalElement.textContent =
-            criticalCount;
-
-
-        // LATEST ASSESSMENT
-
-        latestElement.textContent =
-            assessments[0].vehicle || "Available";
-
-
-        // RECENT ASSESSMENTS
-
-        recentElement.replaceChildren();
-
-        assessments.slice(0, 5).forEach(item => {
-
-            const row = document.createElement("div");
-
-            row.className = "recent-item";
-
-
-            const vehicle = document.createElement("span");
-
-            vehicle.textContent =
-                item.vehicle || "Unknown Vehicle";
-
-
-            const health = document.createElement("strong");
-
-            health.textContent =
-                Number(item.health).toFixed(1) + "% Health";
-
-
-            const range = document.createElement("span");
-
-            range.textContent =
-                Number(item.estimatedRange).toFixed(1) + " km range";
-
-
-            row.append(
-                vehicle,
-                health,
-                range
-            );
-
-            recentElement.appendChild(row);
-
-        });
-
-
-    } catch (error) {
-
-        console.error(
-            "Dashboard loading error:",
-            error
-        );
-
-        totalElement.textContent = "--";
-
-        averageElement.textContent = "--%";
-
-        criticalElement.textContent = "--";
-
-        latestElement.textContent = "--";
-
-        recentElement.replaceChildren();
-
-        const errorMessage = document.createElement("p");
-
-        errorMessage.className = "dashboard-empty";
-
-        errorMessage.textContent =
-            "Backend unavailable. Please start the EVCheck backend.";
-
-        recentElement.appendChild(errorMessage);
-
-    }
-
-}
-
-
-// ==========================================
-// LOAD DASHBOARD WHEN PAGE OPENS
-// ==========================================
-
-loadDashboard();
-
-
-// ==========================================
-// SAVE ASSESSMENT TO SQLITE DATABASE
+// SAVE ASSESSMENT TO DATABASE
 // ==========================================
 
 async function saveAssessment(data, result) {
@@ -253,38 +61,27 @@ async function saveAssessment(data, result) {
     const assessmentData = {
 
         vehicle: data.vehicle,
-
         age: data.age,
-
         mileage: data.mileage,
 
         batteryCapacity: data.batteryCapacity,
-
         currentCapacity: data.currentCapacity,
-
         claimedRange: data.claimedRange,
 
         driving: data.driving,
-
         climate: data.climate,
-
         charging: data.charging,
-
         consumption: data.consumption,
 
-        health: result.health,
-
-        degradation: result.degradation,
-
-        estimatedRange: result.estimatedRange
+        health: Number(result.health),
+        degradation: Number(result.degradation),
+        estimatedRange: Number(result.estimatedRange)
 
     };
-
 
     const response = await fetch(
         `${BACKEND_URL}/api/assessments`,
         {
-
             method: "POST",
 
             headers: {
@@ -292,26 +89,20 @@ async function saveAssessment(data, result) {
             },
 
             body: JSON.stringify(assessmentData)
-
         }
     );
 
-
     const responseData = await response.json();
-
 
     if (!response.ok) {
 
         throw new Error(
-            responseData.message ||
-            "Could not save assessment."
+            responseData.message || "Could not save assessment."
         );
 
     }
 
-
     return responseData;
-
 }
 
 
@@ -319,16 +110,13 @@ async function saveAssessment(data, result) {
 // FORM SUBMISSION
 // ==========================================
 
-batteryForm.addEventListener(
-    "submit",
-    async function (event) {
+if (batteryForm) {
+
+    batteryForm.addEventListener("submit", async function (event) {
 
         event.preventDefault();
 
         formMessage.textContent = "";
-
-
-        // CHECK MODEL
 
         if (!modelReady) {
 
@@ -336,27 +124,20 @@ batteryForm.addEventListener(
                 "Please wait until the ML model finishes loading.";
 
             return;
-
         }
-
 
         const submitButton = batteryForm.querySelector(
             'button[type="submit"]'
         );
 
-
         if (submitButton) {
 
             submitButton.disabled = true;
-
-            submitButton.textContent =
-                "Analysing Battery...";
+            submitButton.textContent = "Analysing Battery...";
 
         }
 
-
         try {
-
 
             // COLLECT INPUT DATA
 
@@ -364,13 +145,9 @@ batteryForm.addEventListener(
 
                 vehicle: document.getElementById("vehicle").value.trim(),
 
-                age: Number(
-                    document.getElementById("age").value
-                ),
+                age: Number(document.getElementById("age").value),
 
-                mileage: Number(
-                    document.getElementById("mileage").value
-                ),
+                mileage: Number(document.getElementById("mileage").value),
 
                 batteryCapacity: Number(
                     document.getElementById("batteryCapacity").value
@@ -400,59 +177,38 @@ batteryForm.addEventListener(
             // VALIDATE INPUTS
 
             const numericValues = [
-
                 data.age,
                 data.mileage,
                 data.batteryCapacity,
                 data.currentCapacity,
                 data.claimedRange,
                 data.consumption
-
             ];
 
-
             if (
-
                 !data.vehicle ||
-
-                numericValues.some(
-                    value => !Number.isFinite(value)
-                ) ||
-
+                numericValues.some(value => !Number.isFinite(value)) ||
                 data.age < 0 ||
-
                 data.mileage < 0 ||
-
                 data.batteryCapacity <= 0 ||
-
                 data.currentCapacity <= 0 ||
-
                 data.claimedRange <= 0 ||
-
                 data.consumption <= 0
-
             ) {
 
                 formMessage.textContent =
-                    "Please enter valid vehicle information and positive numerical values.";
+                    "Please enter valid vehicle information and numerical values.";
 
                 return;
-
             }
 
 
-            // VALIDATE BATTERY CAPACITY
-
-            if (
-                data.currentCapacity >
-                data.batteryCapacity
-            ) {
+            if (data.currentCapacity > data.batteryCapacity) {
 
                 formMessage.textContent =
                     "Current usable capacity cannot exceed original battery capacity.";
 
                 return;
-
             }
 
 
@@ -461,6 +217,9 @@ batteryForm.addEventListener(
             formMessage.textContent =
                 "Analysing battery using the trained ML model...";
 
+            if (typeof estimateBattery !== "function") {
+                throw new Error("Battery prediction function not found.");
+            }
 
             const result = await estimateBattery(data);
 
@@ -468,15 +227,10 @@ batteryForm.addEventListener(
             // VALIDATE ML OUTPUT
 
             if (
-
                 !result ||
-
                 !Number.isFinite(Number(result.health)) ||
-
                 !Number.isFinite(Number(result.degradation)) ||
-
                 !Number.isFinite(Number(result.estimatedRange))
-
             ) {
 
                 throw new Error(
@@ -488,29 +242,19 @@ batteryForm.addEventListener(
 
             // DISPLAY VEHICLE NAME
 
-            document.getElementById(
-                "resultVehicle"
-            ).textContent =
+            document.getElementById("resultVehicle").textContent =
                 "Assessment for " + data.vehicle;
 
 
             // DISPLAY BATTERY HEALTH
 
-            document.getElementById(
-                "healthResult"
-            ).textContent =
+            document.getElementById("healthResult").textContent =
                 Number(result.health).toFixed(1);
 
+            document.getElementById("healthStatus").textContent =
+                result.healthStatus || "Estimated Battery Health";
 
-            document.getElementById(
-                "healthStatus"
-            ).textContent =
-                result.healthStatus;
-
-
-            document.getElementById(
-                "healthBar"
-            ).style.width =
+            document.getElementById("healthBar").style.width =
                 Math.max(
                     0,
                     Math.min(100, Number(result.health))
@@ -519,45 +263,36 @@ batteryForm.addEventListener(
 
             // DISPLAY RANGE
 
-            document.getElementById(
-                "rangeResult"
-            ).textContent =
-                result.estimatedRange;
+            document.getElementById("rangeResult").textContent =
+                Number(result.estimatedRange).toFixed(1);
 
 
             // DISPLAY DEGRADATION
 
-            document.getElementById(
-                "degradationResult"
-            ).textContent =
+            document.getElementById("degradationResult").textContent =
                 Number(result.degradation).toFixed(1);
 
 
             // DISPLAY ADVERTISED RANGE
 
-            document.getElementById(
-                "advertisedResult"
-            ).textContent =
-                result.advertisedRange;
+            document.getElementById("advertisedResult").textContent =
+                result.advertisedRange ?? data.claimedRange;
 
 
-            // DISPLAY BATTERY INSIGHTS
+            // DISPLAY INSIGHTS
 
-            const insightsList =
-                document.getElementById("insightsList");
+            const insightsList = document.getElementById("insightsList");
 
             insightsList.replaceChildren();
-
 
             if (
                 Array.isArray(result.insights) &&
                 result.insights.length > 0
             ) {
 
-                result.insights.forEach(function (insight) {
+                result.insights.forEach(insight => {
 
-                    const item =
-                        document.createElement("li");
+                    const item = document.createElement("li");
 
                     item.textContent = insight;
 
@@ -567,8 +302,7 @@ batteryForm.addEventListener(
 
             } else {
 
-                const item =
-                    document.createElement("li");
+                const item = document.createElement("li");
 
                 item.textContent =
                     "No additional insights are available.";
@@ -588,36 +322,27 @@ batteryForm.addEventListener(
             formMessage.textContent =
                 "Saving vehicle assessment to database...";
 
-
             try {
 
-                const savedData = await saveAssessment(
-                    data,
-                    result
-                );
-
+                const savedData = await saveAssessment(data, result);
 
                 console.log(
                     "Assessment saved successfully:",
                     savedData
                 );
 
-
                 formMessage.textContent =
-                    "Analysis complete! Vehicle assessment saved successfully.";
-
+                    "Analysis complete! Assessment saved successfully.";
 
                 // REFRESH DASHBOARD
 
-                await loadDashboard();
-
+                if (typeof loadDashboard === "function") {
+                    await loadDashboard();
+                }
 
             } catch (backendError) {
 
-                console.error(
-                    "Backend connection error:",
-                    backendError
-                );
+                console.error("Backend error:", backendError);
 
                 formMessage.textContent =
                     "Analysis complete, but assessment could not be saved. Please check the backend.";
@@ -628,20 +353,13 @@ batteryForm.addEventListener(
             // SCROLL TO RESULTS
 
             resultsSection.scrollIntoView({
-
                 behavior: "smooth",
-
                 block: "start"
-
             });
-
 
         } catch (error) {
 
-            console.error(
-                "Battery prediction error:",
-                error
-            );
+            console.error("Battery prediction error:", error);
 
             formMessage.textContent =
                 "Prediction failed: " + error.message;
@@ -659,17 +377,18 @@ batteryForm.addEventListener(
 
         }
 
-    }
-);
+    });
+
+}
 
 
 // ==========================================
 // RESET FORM
 // ==========================================
 
-resetButton.addEventListener(
-    "click",
-    function () {
+if (resetButton) {
+
+    resetButton.addEventListener("click", function () {
 
         batteryForm.reset();
 
@@ -677,21 +396,13 @@ resetButton.addEventListener(
 
         formMessage.textContent = "";
 
+        document.getElementById("healthBar").style.width = "0%";
 
-        document.getElementById(
-            "healthBar"
-        ).style.width = "0%";
-
-
-        document.getElementById(
-            "home"
-        ).scrollIntoView({
-
+        document.getElementById("home").scrollIntoView({
             behavior: "smooth",
-
             block: "start"
-
         });
 
-    }
-);
+    });
+
+}
