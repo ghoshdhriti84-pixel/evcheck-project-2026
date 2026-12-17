@@ -4,7 +4,7 @@
 // Dashboard + SQLite Database
 // ==========================================
 
-const BACKEND_URL = "https://evcheck-backend.onrender.com";
+const BACKEND_URL = "https://evcheck-project-2026.onrender.com";
 
 const batteryForm = document.getElementById("batteryForm");
 const resultsSection = document.getElementById("results");
