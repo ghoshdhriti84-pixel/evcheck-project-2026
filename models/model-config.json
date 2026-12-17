@@ -1,0 +1,41 @@
+{
+  "inputColumns": [
+    "vehicle_age",
+    "mileage",
+    "original_capacity",
+    "current_capacity",
+    "temperature",
+    "fast_charging",
+    "energy_consumption"
+  ],
+  "outputColumns": [
+    "battery_soh",
+    "actual_range"
+  ],
+  "inputMin": [
+    1,
+    10000,
+    40,
+    34,
+    20,
+    5,
+    14
+  ],
+  "inputMax": [
+    7,
+    120000,
+    75,
+    58,
+    40,
+    40,
+    19
+  ],
+  "outputMin": [
+    77.3,
+    227
+  ],
+  "outputMax": [
+    97.5,
+    343
+  ]
+}

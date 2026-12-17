@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>EV Battery Health Estimator | EVCheck</title>
+
+    <meta name="description"
+        content="EVCheck estimates electric vehicle battery health, degradation and driving range using machine learning.">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+
+        <a href="#home" class="logo">
+            EV<span>Check</span>
+        </a>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#dashboard">Dashboard</a>
+            <a href="#estimator">Battery Estimator</a>
+            <a href="history.html">Vehicle History</a>
+            <a href="#about">About</a>
+        </nav>
+
+        <a href="#estimator" class="nav-button">
+            Check Battery
+        </a>
+
+    </header>
+
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="home">
+
+        <div class="hero-content">
+
+            <p class="eyebrow">
+                INTELLIGENT EV BATTERY ANALYSIS
+            </p>
+
+            <h1>
+                Know Your Battery.
+                <span>Drive Smarter.</span>
+            </h1>
+
+            <p class="hero-description">
+                Estimate your electric vehicle battery health,
+                degradation and real-world driving range using
+                machine learning.
+            </p>
+
+            <a href="#estimator" class="primary-button">
+                Analyse Battery →
+            </a>
+
+            <div class="hero-points">
+                <span>✓ ML-Based Estimation</span>
+                <span>✓ Battery Health Analysis</span>
+                <span>✓ Vehicle History Tracking</span>
+            </div>
+
+        </div>
+
+
+        <div class="hero-image">
+
+            <img
+                src="assets/images/ev-battery.png"
+                alt="Electric Vehicle Battery"
+            >
+
+            <div class="image-caption">
+                <span class="status-dot"></span>
+                Intelligent Battery Monitoring
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DASHBOARD -->
+    <section class="dashboard-section" id="dashboard">
+
+        <div class="dashboard-heading">
+
+            <p class="eyebrow">EVCHECK OVERVIEW</p>
+
+            <h2>Battery Analytics Dashboard</h2>
+
+            <p>
+                Overview of all vehicle battery assessments.
+            </p>
+
+        </div>
+
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <p>Total Assessments</p>
+                <h3 id="totalAssessments">--</h3>
+                <span>Vehicles analysed</span>
+            </div>
+
+            <div class="dashboard-card">
+                <p>Average Battery Health</p>
+                <h3 id="averageHealth">--%</h3>
+                <span>Average estimated health</span>
+            </div>
+
+            <div class="dashboard-card">
+                <p>Critical Batteries</p>
+                <h3 id="criticalBatteries">--</h3>
+                <span>Assessments below 70% health</span>
+            </div>
+
+            <div class="dashboard-card">
+                <p>Latest Assessment</p>
+                <h3 id="latestAssessment">--</h3>
+                <span>Most recently analysed vehicle</span>
+            </div>
+
+        </div>
+
+
+        <div class="recent-section">
+
+            <h3>Recent Assessments</h3>
+
+            <div class="recent-list" id="recentAssessments">
+
+                <p class="dashboard-loading">
+                    Loading assessment data...
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- BATTERY ESTIMATOR -->
+    <section class="estimator-section" id="estimator">
+
+        <div class="section-heading">
+
+            <p class="eyebrow">BATTERY HEALTH ANALYSIS</p>
+
+            <h2>Estimate Your EV Battery Health</h2>
+
+            <p>
+                Enter your vehicle information to receive
+                an estimated battery health and driving range.
+            </p>
+
+        </div>
+
+
+        <div class="estimator-card">
+
+            <h3>Vehicle Information</h3>
+
+            <form id="batteryForm">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="vehicle">Vehicle Model</label>
+                        <input
+                            type="text"
+                            id="vehicle"
+                            placeholder="e.g. Tata Nexon EV"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="age">Vehicle Age (Years)</label>
+                        <input
+                            type="number"
+                            id="age"
+                            min="0"
+                            step="0.1"
+                            placeholder="e.g. 2"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="mileage">Total Mileage (km)</label>
+                        <input
+                            type="number"
+                            id="mileage"
+                            min="0"
+                            placeholder="e.g. 25000"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="batteryCapacity">
+                            Original Battery Capacity (kWh)
+                        </label>
+                        <input
+                            type="number"
+                            id="batteryCapacity"
+                            min="0.1"
+                            step="0.1"
+                            placeholder="e.g. 40"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="currentCapacity">
+                            Current Usable Capacity (kWh)
+                        </label>
+                        <input
+                            type="number"
+                            id="currentCapacity"
+                            min="0.1"
+                            step="0.1"
+                            placeholder="e.g. 36"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="claimedRange">
+                            Advertised Range (km)
+                        </label>
+                        <input
+                            type="number"
+                            id="claimedRange"
+                            min="0.1"
+                            step="0.1"
+                            placeholder="e.g. 400"
+                            required
+                        >
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="driving">Driving Conditions</label>
+                        <select id="driving" required>
+                            <option value="mixed">Mixed</option>
+                            <option value="city">City</option>
+                            <option value="highway">Highway</option>
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="climate">Climate Conditions</label>
+                        <select id="climate" required>
+                            <option value="moderate">Moderate</option>
+                            <option value="hot">Hot</option>
+                            <option value="cold">Cold</option>
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="charging">Charging Behaviour</label>
+                        <select id="charging" required>
+                            <option value="mixed">Mixed Charging</option>
+                            <option value="normal">Normal Charging</option>
+                            <option value="fast">Frequent Fast Charging</option>
+                        </select>
+                    </div>
+
+
+                    <div class="form-group">
+                        <label for="consumption">
+                            Energy Consumption (kWh/100 km)
+                        </label>
+                        <input
+                            type="number"
+                            id="consumption"
+                            min="0.1"
+                            step="0.1"
+                            placeholder="e.g. 15"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+
+                <button
+                    type="submit"
+                    class="primary-button submit-button"
+                >
+                    Analyse Battery Health →
+                </button>
+
+                <p
+                    id="formMessage"
+                    class="form-message"
+                    role="status"
+                    aria-live="polite"
+                ></p>
+
+            </form>
+
+        </div>
+
+    </section>
+
+
+    <!-- RESULTS SECTION -->
+    <section class="results-section" id="results" hidden>
+
+        <div class="section-heading">
+
+            <p class="eyebrow">ANALYSIS COMPLETE</p>
+
+            <h2>Battery Health Report</h2>
+
+            <p id="resultVehicle">Assessment Results</p>
+
+        </div>
+
+
+        <div class="results-grid">
+
+            <div class="result-card">
+
+                <p>Estimated Battery Health</p>
+
+                <h3>
+                    <span id="healthResult">--</span><small>%</small>
+                </h3>
+
+                <p id="healthStatus">Battery Status</p>
+
+                <div class="progress-track">
+                    <div class="progress-fill" id="healthBar"></div>
+                </div>
+
+            </div>
+
+
+            <div class="result-card">
+
+                <p>Estimated Driving Range</p>
+
+                <h3>
+                    <span id="rangeResult">--</span>
+                    <small>km</small>
+                </h3>
+
+                <p>Predicted real-world range</p>
+
+            </div>
+
+
+            <div class="result-card">
+
+                <p>Battery Degradation</p>
+
+                <h3>
+                    <span id="degradationResult">--</span>
+                    <small>%</small>
+                </h3>
+
+                <p>Estimated capacity degradation</p>
+
+            </div>
+
+
+            <div class="result-card">
+
+                <p>Advertised Range</p>
+
+                <h3>
+                    <span id="advertisedResult">--</span>
+                    <small>km</small>
+                </h3>
+
+                <p>Manufacturer-claimed range</p>
+
+            </div>
+
+        </div>
+
+
+        <div class="insights-card">
+
+            <h3>Battery Insights & Recommendations</h3>
+
+            <ul id="insightsList"></ul>
+
+        </div>
+
+
+        <div class="disclaimer">
+
+            <strong>Disclaimer:</strong>
+
+            EVCheck provides experimental machine-learning
+            estimates for educational and informational purposes.
+            Results are not a certified battery diagnosis and
+            should not replace professional inspection.
+
+        </div>
+
+
+        <button
+            type="button"
+            class="secondary-button"
+            id="resetButton"
+        >
+            Analyse Another Vehicle
+        </button>
+
+    </section>
+
+
+    <!-- ABOUT SECTION -->
+    <section class="about-section" id="about">
+
+        <p class="eyebrow">ABOUT EVCHECK</p>
+
+        <h2>
+            Smarter Insights for Electric Vehicle Batteries
+        </h2>
+
+        <p>
+            EVCheck is a machine-learning-based electric vehicle
+            battery health estimation platform. It analyses
+            vehicle information and driving conditions to estimate
+            battery health, degradation and driving range.
+
+            It also maintains assessment history so users can
+            review previously analysed vehicles.
+        </p>
+
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer>
+
+        <p>© 2026 EVCheck. All Rights Reserved.</p>
+
+        <p>Intelligent EV Battery Health Estimation Platform</p>
+
+    </footer>
+
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+
+    <script src="js/model.js"></script>
+
+    <script src="js/script.js"></script>
+
+</body>
+</html>

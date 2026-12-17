@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Vehicle History | EVCheck</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/history.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="index.html#home" class="logo">
+            ⚡ EV<span>Check</span>
+        </a>
+
+        <nav>
+            <a href="index.html#home">Home</a>
+            <a href="index.html#estimator">Battery Estimator</a>
+            <a href="history.html">Vehicle History</a>
+            <a href="index.html#about">About</a>
+        </nav>
+
+        <a href="index.html#estimator" class="nav-button">
+            Check Battery
+        </a>
+
+    </header>
+
+
+    <main class="history-page">
+
+        <section class="history-heading">
+
+            <p class="eyebrow">YOUR SAVED RECORDS</p>
+
+            <h1>Vehicle Assessment History</h1>
+
+            <p>
+                All your previously analysed vehicles,
+                saved in one place.
+            </p>
+
+            <div class="total-box">
+
+                <span>Total Saved Assessments</span>
+
+                <h2 id="totalAssessments">0</h2>
+
+            </div>
+
+            <button id="refreshHistory" class="primary-button">
+                Refresh History
+            </button>
+
+            <p id="historyMessage" aria-live="polite"></p>
+
+        </section>
+
+
+        <section class="history-content">
+
+            <div id="vehicleHistoryList" class="vehicle-history-list">
+
+                <p>Loading vehicle history...</p>
+
+            </div>
+
+        </section>
+
+
+        <section id="vehicleDetails" class="vehicle-details" hidden>
+
+            <div class="details-heading">
+
+                <div>
+                    <p class="eyebrow">ASSESSMENT REPORT</p>
+                    <h2 id="detailsVehicleName">Vehicle Details</h2>
+                </div>
+
+                <button id="closeDetails" class="secondary-button">
+                    Close Details
+                </button>
+
+            </div>
+
+            <div id="detailsContent" class="details-grid"></div>
+
+        </section>
+
+    </main>
+
+
+    <footer>
+
+        <p>EVCheck | DOOMSNIGHT Hackathon Project</p>
+
+        <p>Built for smarter electric vehicle decisions.</p>
+
+    </footer>
+
+
+    <script src="js/history.js"></script>
+
+</body>
+
+</html>

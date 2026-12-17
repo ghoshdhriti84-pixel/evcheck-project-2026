@@ -1,0 +1,303 @@
+/* =====================================
+   EVCheck - Vehicle History Page
+===================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+.history-page {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 35px 30px;
+    color: #263b59;
+}
+
+/* Page Heading */
+
+.history-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.history-heading h1 {
+    color: #153e70;
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+.history-heading p {
+    color: #53677f;
+    font-size: 15px;
+}
+
+/* Total Assessment Box */
+
+.total-box {
+    width: fit-content;
+    min-width: 190px;
+    margin: 0 auto 30px;
+    padding: 18px 30px;
+    background: #ffffff;
+    border: 1px solid #dce6f2;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(20, 55, 95, 0.08);
+}
+
+.total-box h3 {
+    color: #234f83;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.total-box span {
+    color: #123b70;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+/* Refresh Button */
+
+#refreshHistory {
+    display: block;
+    margin: 0 auto 30px;
+    padding: 11px 24px;
+    border: none;
+    border-radius: 8px;
+    background: #18569a;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#refreshHistory:hover {
+    background: #103e73;
+}
+
+/* =====================================
+   Assessment Cards - Four Columns
+===================================== */
+
+.vehicle-history-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+    width: 100%;
+    margin: 0 auto 40px;
+}
+
+.vehicle-history-card {
+    background: #ffffff;
+    border: 1px solid #dce6f2;
+    border-radius: 14px;
+    padding: 22px;
+    min-width: 0;
+    box-shadow: 0 5px 18px rgba(20, 55, 95, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vehicle-history-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 9px 22px rgba(20, 55, 95, 0.13);
+}
+
+.assessment-number {
+    color: #18569a;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.vehicle-history-card h3 {
+    color: #173e6b;
+    font-size: 19px;
+    margin-bottom: 18px;
+    overflow-wrap: anywhere;
+}
+
+.history-stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #edf1f6;
+    color: #405773;
+    font-size: 14px;
+}
+
+.history-stat strong {
+    color: #164c87;
+    text-align: right;
+}
+
+/* View Full Details Button */
+
+.view-details-button {
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px 10px;
+    background: #18569a;
+    color: #ffffff !important;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.view-details-button:hover {
+    background: #103e73;
+}
+
+/* =====================================
+   Full Details Section
+===================================== */
+
+.vehicle-details {
+    width: 100%;
+    max-width: 1050px;
+    margin: 35px auto;
+    padding: 28px;
+    background: #ffffff;
+    border: 1px solid #dce6f2;
+    border-radius: 16px;
+    box-shadow: 0 6px 22px rgba(20, 55, 95, 0.09);
+    color: #263b59;
+}
+
+.details-heading {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.details-heading h2 {
+    color: #164c87;
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+/* Details Grid */
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+}
+
+.detail-item {
+    background: #f5f8fc;
+    border: 1px solid #dce6f2;
+    border-radius: 10px;
+    padding: 16px;
+    min-width: 0;
+}
+
+.detail-item strong {
+    display: block;
+    color: #18569a;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.detail-item span,
+.detail-item p {
+    color: #263b59;
+    font-size: 15px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* Details Text */
+
+#detailsVehicleName {
+    color: #123b70;
+    text-align: center;
+    font-size: 23px;
+    margin-bottom: 22px;
+}
+
+#detailsContent {
+    color: #263b59;
+    width: 100%;
+}
+
+#detailsContent * {
+    opacity: 1;
+}
+
+/* Close Details Button */
+
+#closeDetails {
+    display: block;
+    margin: 25px auto 0;
+    padding: 11px 30px;
+    background: #18569a;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#closeDetails:hover {
+    background: #103e73;
+}
+
+/* History Message */
+
+#historyMessage {
+    text-align: center;
+    color: #53677f;
+    padding: 20px;
+    font-size: 15px;
+}
+
+/* =====================================
+   Responsive Design
+===================================== */
+
+/* Laptop / Smaller Desktop */
+
+@media (max-width: 1100px) {
+    .vehicle-history-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Tablet */
+
+@media (max-width: 800px) {
+    .vehicle-history-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-page {
+        padding: 25px 18px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 520px) {
+    .vehicle-history-list {
+        grid-template-columns: 1fr;
+    }
+
+    .details-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .vehicle-details {
+        padding: 18px;
+    }
+
+    .history-heading h1 {
+        font-size: 25px;
+    }
+}
